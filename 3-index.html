@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Scan bon jadi catatan kas (prototipe)</title>
+<style>
+  :root {
+    --ink: #251f21;
+    --ink-2: #585254;
+    --hairline: #eae9ea;
+    --teal: #73a89a;
+    --sand: #f4efec;
+    --red: #ed313e;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--sand);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 15px;
+    line-height: 24px;
+  }
+  .card {
+    max-width: 720px;
+    margin: 0 auto;
+    background: #fff;
+    padding: 24px 20px 40px;
+    min-height: 100vh;
+  }
+  @media (min-width: 768px) { .card { margin: 32px auto; min-height: auto; border-radius: 24px; padding: 36px 40px 48px; } }
+  h1 { font-family: Georgia, "Times New Roman", serif; font-size: 28px; line-height: 34px; margin: 0 0 8px; font-weight: 400; letter-spacing: -0.02em; }
+  @media (min-width: 768px) { h1 { font-size: 34px; line-height: 40px; } }
+  h2 { font-family: Georgia, "Times New Roman", serif; font-size: 21px; line-height: 28px; margin: 4px 0 12px; font-weight: 400; }
+  .label { color: var(--ink-2); font-size: 13px; margin: 28px 0 2px; }
+  .intro { color: var(--ink); margin: 12px 0 0; }
+  .fact { color: var(--ink-2); font-size: 13px; margin: 0 0 4px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 6px; }
+  @media (max-width: 520px) { .actions { flex-direction: column; align-items: stretch; } }
+  button {
+    font: inherit;
+    border-radius: 4px;
+    padding: 12px 18px;
+    min-height: 44px;
+    border: 1px solid var(--hairline);
+    background: #fff;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  button.primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+  button.ghost { border-color: transparent; background: transparent; color: var(--ink-2); text-decoration: underline; padding-left: 0; }
+  button[disabled] { opacity: 0.45; cursor: default; }
+  .photo { margin: 14px 0 4px; }
+  .photo canvas { display: block; width: 100%; max-width: 420px; border: 1px solid var(--hairline); border-radius: 8px; background: #fff; }
+  .caption { color: var(--ink-2); font-size: 13px; margin: 8px 0 0; }
+  .callout { background: var(--sand); border-radius: 8px; padding: 14px 16px; margin: 14px 0; }
+  .callout strong { display: block; margin-bottom: 4px; }
+  .callout.danger { background: #fdecee; color: #7d1220; }
+  .field { margin: 14px 0; }
+  .field span { display: block; color: var(--ink-2); font-size: 13px; margin-bottom: 6px; }
+  .field input {
+    width: 100%;
+    font: inherit;
+    padding: 12px 14px;
+    min-height: 44px;
+    border: 1px solid var(--hairline);
+    border-radius: 4px;
+    color: var(--ink);
+    background: #fff;
+  }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choices button { padding: 10px 16px; }
+  .choices button.selected { border-color: var(--teal); color: #3f6f63; box-shadow: inset 0 0 0 1px var(--teal); background: #f2f8f6; }
+  pre.raw { background: var(--sand); border-radius: 8px; padding: 14px 16px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; line-height: 19px; white-space: pre-wrap; word-break: break-word; max-height: 320px; overflow: auto; color: var(--ink-2); }
+  .row { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--hairline); padding: 12px 0; }
+  .row .name { font-weight: 600; }
+  .row .detail { color: var(--ink-2); font-size: 13px; }
+  .row .value { font-weight: 600; color: #3f6f63; white-space: nowrap; }
+  .closing { color: var(--ink-2); font-size: 13px; border-top: 1px solid var(--hairline); margin-top: 32px; padding-top: 16px; }
+  .progress { color: var(--ink-2); margin: 12px 0; }
+</style>
+</head>
+<body>
+<main class="card">
+  <p class="fact">Prototipe</p>
+  <h1>Scan bon jadi catatan kas</h1>
+  <p class="intro">Foto bon, teksnya dibaca di HP ini, lalu masuk ke form. Cek tiap kolom dulu sebelum disimpan.</p>
+
+  <p class="label">Langkah 1</p>
+  <h2>Ambil bonnya</h2>
+  <div class="actions">
+    <button class="primary" id="pick">Pilih atau foto bon</button>
+    <button id="sample1">Contoh 1: toko bahan</button>
+    <button id="sample2">Contoh 2: warung sembako</button>
+  </div>
+  <input id="file" type="file" accept="image/*" capture="environment" hidden>
+  <div class="photo" id="photo"></div>
+  <p class="caption" id="caption">Belum ada gambar. Contoh bon itu palsu, aman buat dites. Bon asli juga nggak dikirim ke mana-mana.</p>
+
+  <p class="label">Langkah 2</p>
+  <h2>Baca dan isi form</h2>
+  <div class="actions">
+    <button class="primary" id="scan" disabled>Scan bon ini</button>
+  </div>
+  <p class="progress" id="progress" hidden></p>
+  <div id="error" hidden></div>
+
+  <section id="result" hidden>
+    <div id="note"></div>
+    <div class="field"><span>Tanggal</span><input id="date" type="text" inputmode="numeric" placeholder="dd/mm/yyyy"></div>
+    <div class="field"><span>Keterangan</span><input id="vendor" type="text" placeholder="nama toko"></div>
+    <div class="field"><span>Jumlah (Rp)</span><input id="amount" type="text" inputmode="numeric" placeholder="0"></div>
+    <div class="field"><span>Jenis</span><div class="choices" id="kinds"></div></div>
+    <div class="field"><span>Kategori</span><div class="choices" id="categories"></div></div>
+    <div class="actions"><button class="ghost" id="toggleRaw">Lihat teks mentah hasil scan</button></div>
+    <pre class="raw" id="raw" hidden></pre>
+  </section>
+
+  <section id="savedSection" hidden>
+    <p class="label">Langkah 3</p>
+    <h2>Simpan ke daftar contoh</h2>
+    <div class="actions"><button class="primary" id="save">Simpan baris ini</button></div>
+    <div id="saved"></div>
+    <p class="caption" id="savedNote">Belum ada yang disimpan. Daftar ini cuma contoh di halaman ini, belum nyambung ke app kas.</p>
+  </section>
+
+  <p class="closing">Prototipe: foto cuma diproses di HP ini, nggak dikirim ke server mana pun. Belum ada yang masuk ke app kas Pak Eman.</p>
+</main>
+<script src="tesseract.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
